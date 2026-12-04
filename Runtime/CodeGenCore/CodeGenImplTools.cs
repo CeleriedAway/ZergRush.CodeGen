@@ -87,7 +87,7 @@ public unsafe static class CodeGenImplTools
             {
                 (__self as T)!.UpdateFrom(currOtherItem, __helper);
             }
-            if (Object.ReferenceEquals(selfItem,__self) == false && __self.isAlive)
+            if (Object.ReferenceEquals(selfItem,__self) == false && __self != null && __self.isAlive)
             {
                 int idx = selfList.IndexOf(__self as T);
                 int idx1 = selfList.IndexOf(selfItem);

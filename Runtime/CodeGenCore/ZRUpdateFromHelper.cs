@@ -6,6 +6,12 @@ namespace ZergRush
 {
     public class ZRUpdateFromHelper
     {
+        // Optional boundary for a partial model. Excluded multi-reference edges are detached
+        // before their target is visited. Ordinary full copies keep the default behavior.
+        public System.Func<object, bool> IncludeReference { get; set; }
+        // A detached projection can bind a live owned child to a reference-only shell.
+        // Its data is supplied separately by the projection that owns that child.
+        public System.Func<object, bool> ReferenceOnly { get; set; }
         ZRObjectIDGenerator generator = new ();
         Dictionary<long, object> alreadyUpdated = new Dictionary<long, object>();
         HashSet<object> registeredTargets = new HashSet<object>();
@@ -16,10 +22,13 @@ namespace ZergRush
             generator.Clear();
             alreadyUpdated.Clear();
             registeredTargets.Clear();
+            IncludeReference = null;
+            ReferenceOnly = null;
         }
         
         public bool TryLoadAlreadyUpdatedLivable<T>(T source, ref T target, bool insideLivableContainer) where T : Livable
         {
+            if (IncludeReference != null && !IncludeReference(source)) { target = null; return true; }
             var id = generator.GetId(source, out var firstTime);
             if (firstTime)
             {
@@ -42,6 +51,7 @@ namespace ZergRush
             else
             {
                 target = (T)alreadyUpdated[id];
+                if (ReferenceOnly != null && ReferenceOnly(source)) return true;
                 if (source.isAlive)
                 {
                     return !insideLivableContainer;
@@ -52,6 +62,7 @@ namespace ZergRush
 
         public bool TryLoadAlreadyUpdated<T>(T source, ref T target)
         {
+            if (IncludeReference != null && !IncludeReference(source)) { target = default; return true; }
             var id = generator.GetId(source, out var firstTime);
             if (firstTime)
             {
